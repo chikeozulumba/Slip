@@ -18,11 +18,38 @@ function toB64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-function fromB64(b64: string): Uint8Array<ArrayBuffer> {
-  const s = atob(b64);
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out;
+const MALFORMED = "This encrypted slip is malformed.";
+const WRONG_PASSPHRASE = "Wrong passphrase — could not decrypt.";
+
+function decodeEnvelopeField(b64: string): Uint8Array<ArrayBuffer> {
+  if (!b64 || b64.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) {
+    throw new Error(MALFORMED);
+  }
+  try {
+    const s = atob(b64);
+    const out = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+    return out;
+  } catch {
+    throw new Error(MALFORMED);
+  }
+}
+
+function parseEnvelope(envelope: string): {
+  salt: Uint8Array<ArrayBuffer>;
+  iv: Uint8Array<ArrayBuffer>;
+  ct: Uint8Array<ArrayBuffer>;
+} {
+  const parts = envelope.slice(PREFIX.length).split(":");
+  if (parts.length !== 3) throw new Error(MALFORMED);
+  const salt = decodeEnvelopeField(parts[0]);
+  const iv = decodeEnvelopeField(parts[1]);
+  const ct = decodeEnvelopeField(parts[2]);
+  // AES-GCM envelope: 16-byte salt, 12-byte IV, non-empty ciphertext+tag.
+  if (salt.length !== 16 || iv.length !== 12 || ct.length === 0) {
+    throw new Error(MALFORMED);
+  }
+  return { salt, iv, ct };
 }
 
 async function deriveKey(passphrase: string, salt: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
@@ -64,15 +91,13 @@ export async function encrypt(plaintext: string, passphrase: string): Promise<st
 
 // Throws if the passphrase is wrong or the envelope is malformed.
 export async function decrypt(envelope: string, passphrase: string): Promise<string> {
-  const parts = envelope.slice(PREFIX.length).split(":");
-  if (parts.length !== 3) throw new Error("This encrypted slip is malformed.");
-  const [salt, iv, ct] = parts.map(fromB64);
+  if (!isEncrypted(envelope)) throw new Error(MALFORMED);
+  const { salt, iv, ct } = parseEnvelope(envelope);
   const key = await deriveKey(passphrase, salt);
-  let plain: ArrayBuffer;
   try {
-    plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ct);
+    return new TextDecoder().decode(plain);
   } catch {
-    throw new Error("Wrong passphrase — could not decrypt.");
+    throw new Error(WRONG_PASSPHRASE);
   }
-  return new TextDecoder().decode(plain);
 }
