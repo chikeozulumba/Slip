@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import Layout from "../components/Layout";
 import { copyText, createSlip, type CreateResponse } from "../lib/api";
+import { encrypt } from "../lib/crypto";
+import { LANGS } from "../lib/highlight";
 
 const TTLS = [
   { key: "1h", label: "1 hour" },
@@ -13,10 +16,13 @@ export default function Home() {
   const [content, setContent] = useState("");
   const [ttl, setTtl] = useState<string>("1d");
   const [isPrivate, setIsPrivate] = useState(false);
+  const [lang, setLang] = useState<string>("auto");
+  const [passphrase, setPassphrase] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<CreateResponse | null>(null);
   const [copyLabel, setCopyLabel] = useState("Copy link");
+  const [showQr, setShowQr] = useState(false);
 
   async function onCreate() {
     setError("");
@@ -26,9 +32,20 @@ export default function Home() {
     }
     setBusy(true);
     try {
-      const data = await createSlip({ content, ttl, private: isPrivate });
+      // Encrypt in the browser when a passphrase is set, so the server only ever
+      // stores ciphertext. The language hint is dropped for encrypted slips —
+      // the server can't (and shouldn't) infer anything from the content.
+      const encrypted = passphrase.length > 0;
+      const payloadContent = encrypted ? await encrypt(content, passphrase) : content;
+      const data = await createSlip({
+        content: payloadContent,
+        ttl,
+        private: isPrivate,
+        lang: encrypted ? "auto" : lang,
+      });
       setResult(data);
       setCopyLabel("Copy link");
+      setShowQr(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -45,8 +62,10 @@ export default function Home() {
 
   function onNew() {
     setContent("");
+    setPassphrase("");
     setResult(null);
     setError("");
+    setShowQr(false);
   }
 
   return (
@@ -85,9 +104,49 @@ export default function Home() {
           <span className="track"></span>Unguessable link
         </label>
       </div>
+
+      <div className="controls">
+        <label className="selectfield">
+          <span>Syntax</span>
+          <select
+            className="select"
+            value={lang}
+            onChange={(e) => setLang(e.target.value)}
+            disabled={passphrase.length > 0}
+            aria-label="Syntax highlighting language"
+          >
+            {LANGS.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="selectfield" style={{ flex: 1 }}>
+          <span>Passphrase</span>
+          <input
+            className="input"
+            type="password"
+            value={passphrase}
+            onChange={(e) => setPassphrase(e.target.value)}
+            placeholder="Optional — encrypts before upload"
+            autoComplete="off"
+          />
+        </label>
+      </div>
       <p className="note">
-        Friendly links (like <b>swift-otter</b>) are easy to type on your laptop
-        but guessable. Turn on <b>Unguessable link</b> for anything sensitive.
+        {passphrase.length > 0 ? (
+          <>
+            <b>End-to-end encrypted.</b> Your text is encrypted in this browser;
+            the server never sees it. The reader must enter this passphrase —{" "}
+            <b>there's no recovery</b> if it's lost.
+          </>
+        ) : (
+          <>
+            Friendly links (like <b>swift-otter</b>) are easy to type but
+            guessable. Add a <b>passphrase</b> for true end-to-end encryption.
+          </>
+        )}
       </p>
 
       <button className="btn btn-primary" onClick={onCreate} disabled={busy}>
@@ -106,9 +165,27 @@ export default function Home() {
           <div className="perf"></div>
           <div className="body">
             <div className="link-big">{result.url}</div>
+            {showQr && (
+              <div className="qr">
+                <QRCodeSVG
+                  value={result.url}
+                  size={168}
+                  marginSize={2}
+                  level="M"
+                />
+                <span>Scan with the other device's camera.</span>
+              </div>
+            )}
             <div className="row">
               <button className="btn btn-ticket" onClick={onCopy}>
                 {copyLabel}
+              </button>
+              <button
+                className="btn btn-ghost"
+                onClick={() => setShowQr((v) => !v)}
+                aria-pressed={showQr}
+              >
+                {showQr ? "Hide QR" : "QR code"}
               </button>
               <a
                 className="btn btn-ghost"

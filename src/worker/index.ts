@@ -5,7 +5,7 @@
 import { Hono } from "hono";
 import { getCookie, setCookie, deleteCookie } from "hono/cookie";
 import { byteLength, expiresLabel, formatBytes } from "../shared/format";
-import { MAX_BYTES, TTL, makeUniqueCode, slipKey, type SlipRecord } from "./slips";
+import { MAX_BYTES, TTL, makeUniqueCode, normalizeLang, slipKey, type SlipRecord } from "./slips";
 import {
   COOKIE_NAME,
   TOKEN_TTL_SECONDS,
@@ -59,6 +59,8 @@ type SlipIndexMeta = {
   createdAt: number;
   expiresAt: number | null;
   private: boolean;
+  lang?: string;
+  encrypted: boolean;
   bytes: number;
   preview: string;
 };
@@ -132,7 +134,7 @@ app.get("/api/auth/me", async (c) => {
 app.get("/api/health", (c) => c.json({ ok: true }));
 
 app.post("/api/slips", async (c) => {
-  let payload: { content?: unknown; ttl?: unknown; private?: unknown };
+  let payload: { content?: unknown; ttl?: unknown; private?: unknown; lang?: unknown };
   try {
     payload = await c.req.json();
   } catch {
@@ -149,6 +151,10 @@ app.post("/api/slips", async (c) => {
   const ttlKey = typeof payload.ttl === "string" && payload.ttl in TTL ? payload.ttl : "1d";
   const ttl = TTL[ttlKey];
   const isPrivate = payload.private === true;
+  const lang = normalizeLang(payload.lang);
+  // Content encrypted client-side arrives as an opaque envelope; the server never
+  // sees the plaintext. We only note it so My Slips can show a lock, not garble.
+  const encrypted = content.startsWith("slip-enc:1:");
 
   const kv = c.env.SLIP_KV;
   const session = await currentSession(c);
@@ -156,6 +162,7 @@ app.post("/api/slips", async (c) => {
   const createdAt = Date.now();
   const expiresAt = ttl ? createdAt + ttl * 1000 : null;
   const record: SlipRecord = { content, createdAt, expiresAt, private: isPrivate };
+  if (lang) record.lang = lang;
   if (session) record.userId = session.sub;
 
   const putOpts = ttl ? { expirationTtl: ttl } : undefined;
@@ -169,9 +176,12 @@ app.post("/api/slips", async (c) => {
       createdAt,
       expiresAt,
       private: isPrivate,
+      encrypted,
       bytes,
-      preview: content.replace(/\s+/g, " ").trim().slice(0, 120),
+      // An encrypted slip's content is ciphertext, so don't leak a preview of it.
+      preview: encrypted ? "" : content.replace(/\s+/g, " ").trim().slice(0, 120),
     };
+    if (lang) meta.lang = lang;
     await kv.put(userSlipKey(session.sub, code), "", { ...putOpts, metadata: meta });
   }
 
@@ -214,6 +224,7 @@ app.get("/api/slips/:code", async (c) => {
     createdAt: data.createdAt,
     expiresAt: data.expiresAt,
     private: data.private,
+    lang: data.lang ?? null,
     owned: !!data.userId && data.userId === session?.sub,
   });
 });

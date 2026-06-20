@@ -6,8 +6,14 @@ laptop. Built for the "copy an error log on my Android phone → read it on my P
 workflow, without bouncing it through a chat app.
 
 - **Friendly short links** — two readable words, easy to type on the other device.
+- **QR code** — on the result card, for instant phone-to-phone handoff.
 - **Per-paste expiry** — 1 hour, 1 day, 1 week, or never. Handled natively by KV.
 - **Unguessable mode** — a toggle that mints a long random link for sensitive text.
+- **End-to-end encryption (optional)** — set a passphrase and the text is
+  encrypted in your browser (AES-256-GCM) before upload; the server only ever
+  stores ciphertext. The reader enters the passphrase to decrypt, also in-browser.
+- **Syntax highlighting** — pick a language (or let it autodetect) and the view
+  page highlights the snippet by file type.
 - **Copy all / Raw / Delete now** on the view page.
 - **Accounts (optional)** — email + password login (JWT in an httpOnly cookie).
   Sign in and your slips are tied to you and listed on a **My Slips** page.
@@ -60,6 +66,8 @@ src/
     components/         # shared Layout + nav
     lib/api.ts          # typed fetch wrappers
     lib/auth.tsx        # auth context (useAuth)
+    lib/crypto.ts       # client-side AES-GCM encrypt/decrypt (passphrase slips)
+    lib/highlight.ts    # highlight.js setup + language list
     styles.css          # the shared stylesheet
   worker/               # Hono backend
     index.ts            # routes + SPA fallback
@@ -116,9 +124,12 @@ In the Cloudflare dashboard, add a route or custom domain to the Worker — e.g.
   `src/worker/slips.ts`).
 - **Privacy:** friendly word-links are short and therefore *guessable* by
   someone enumerating combinations. For anything sensitive, use the
-  **Unguessable link** toggle, which generates a long random code. Slips are not
-  encrypted at rest in KV, so don't store secrets you'd be unwilling to keep on
-  Cloudflare; short expiry is your friend here.
+  **Unguessable link** toggle, which generates a long random code. By default
+  slips are stored as plaintext in KV (not encrypted at rest), so short expiry is
+  your friend. For true privacy, set a **passphrase**: the content is encrypted in
+  the browser and only ciphertext reaches Cloudflare — but the passphrase is
+  unrecoverable, so don't lose it. Encrypted slips skip the Raw endpoint and show
+  a 🔒 (no preview) on **My Slips**.
 - **XSS:** the view page renders slip content as React text nodes, so user input
   is escaped automatically.
 - **Free tier:** Workers + KV free limits (100k reads/day, 1k writes/day) are far
@@ -126,6 +137,9 @@ In the Cloudflare dashboard, add a route or custom domain to the Worker — e.g.
 
 ## Ideas to extend
 
-- Add a QR code on the result card for phone-to-phone handoff.
-- Add optional passphrase + client-side encryption for true end-to-end privacy.
-- Syntax highlighting on the view page by file type.
+The original three ideas — QR handoff, client-side encryption, and syntax
+highlighting — are now built in (see the feature list above). Next up:
+
+- Drag-and-drop / multi-file slips (still text, but tabbed).
+- A self-destruct-on-first-read option (burn after reading).
+- Web Share API integration so the result card can hand off to native share sheets.

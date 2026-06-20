@@ -132,6 +132,20 @@ describe("Slip API", () => {
     expect(r.status).toBe(404);
   });
 
+  it("stores a valid language hint and returns it on the view endpoint", async () => {
+    const e = env();
+    const c = await (await post({ content: "print('hi')", ttl: "1d", lang: "python" }, e)).json();
+    const rec = await (await app.request(`/api/slips/${c.code}`, {}, e)).json();
+    expect(rec.lang).toBe("python");
+  });
+
+  it("ignores an invalid language hint (defaults to autodetect)", async () => {
+    const e = env();
+    const c = await (await post({ content: "x", ttl: "1d", lang: "../../etc/passwd" }, e)).json();
+    const rec = await (await app.request(`/api/slips/${c.code}`, {}, e)).json();
+    expect(rec.lang).toBeNull();
+  });
+
   it("health check responds ok", async () => {
     const r = await app.request("/api/health", {}, env());
     expect(await r.json()).toEqual({ ok: true });
@@ -180,6 +194,18 @@ describe("Auth & ownership", () => {
     const { slips } = await r.json();
     expect(slips).toHaveLength(1);
     expect(slips[0].preview).toBe("mine");
+    expect(slips[0].encrypted).toBe(false);
+  });
+
+  it("never previews encrypted slip content in My Slips", async () => {
+    const e = env();
+    const cookie = await authCookie(e, "owner@b.com");
+    // The client encrypts before upload; the server only sees the opaque envelope.
+    await json("/api/slips", { content: "slip-enc:1:AAAA:BBBB:CCCC", ttl: "1d" }, e, cookie);
+    const r = await app.request(`${base}/api/my/slips`, { headers: { cookie } }, e);
+    const { slips } = await r.json();
+    expect(slips[0].encrypted).toBe(true);
+    expect(slips[0].preview).toBe("");
   });
 
   it("My Slips requires authentication", async () => {

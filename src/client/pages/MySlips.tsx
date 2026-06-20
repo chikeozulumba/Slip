@@ -70,12 +70,16 @@ export default function MySlips() {
                 <Link className="slipitem-code" to={`/${s.code}`}>
                   {s.code}
                   {s.private ? " · private" : ""}
+                  {s.encrypted ? " · 🔒" : ""}
+                  {s.lang ? ` · ${s.lang}` : ""}
                 </Link>
                 <span className="slipitem-meta">
                   {formatBytes(s.bytes)} · {s.expiresLabel}
                 </span>
               </div>
-              <div className="slipitem-preview">{s.preview || "—"}</div>
+              <div className="slipitem-preview">
+                {s.encrypted ? "🔒 Encrypted — open to decrypt" : s.preview || "—"}
+              </div>
               <div className="row">
                 <button className="btn btn-ticket" onClick={() => onCopy(s.url)}>
                   Copy link

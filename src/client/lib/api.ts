@@ -12,6 +12,7 @@ export type SlipRecord = {
   createdAt: number;
   expiresAt: number | null;
   private: boolean;
+  lang: string | null;
   owned: boolean;
 };
 
@@ -24,6 +25,8 @@ export type MySlip = {
   expiresAt: number | null;
   expiresLabel: string;
   private: boolean;
+  lang?: string;
+  encrypted: boolean;
   bytes: number;
   preview: string;
 };
@@ -32,6 +35,7 @@ export async function createSlip(body: {
   content: string;
   ttl: string;
   private: boolean;
+  lang?: string;
 }): Promise<CreateResponse> {
   const res = await fetch("/api/slips", {
     method: "POST",

@@ -1,9 +1,9 @@
 /* Slip styling — one shared sheet.
    Ink-navy desk, warm paper slip, single gold accent. */
 :root {
-  --ink: #0e1422;
-  --ink-2: #161e30;
-  --line: #26304a;
+  --ink: #000000;
+  --ink-2: #141414;
+  --line: #2a2a2a;
   --paper: #f4f1e8;
   --paper-line: #ddd6c4;
   --ink-text: #1c2230;
@@ -21,7 +21,7 @@ body {
   margin: 0;
 }
 body {
-  background: radial-gradient(1200px 600px at 70% -10%, #1a2748 0%, transparent 60%), var(--ink);
+  background: radial-gradient(1200px 600px at 70% -10%, #1c1c1c 0%, transparent 60%), var(--ink);
   color: var(--text);
   font-family: "Work Sans", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -239,6 +239,79 @@ textarea:focus-visible {
   min-height: 18px;
 }
 
+/* Labelled select / input pair (syntax + passphrase row on the paste page). */
+.selectfield {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+}
+.selectfield > span {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+  margin-left: 2px;
+}
+.select {
+  appearance: none;
+  background: var(--ink-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 11px 14px;
+  font-family: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+.select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-color: transparent;
+}
+.select:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.selectfield .input {
+  padding: 11px 14px;
+  font-size: 14px;
+}
+
+/* QR code on the result ticket — black ink on a white quiet zone. */
+.qr {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.qr svg {
+  background: #fff;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 1px 0 var(--paper-line);
+}
+.qr span {
+  font-size: 12px;
+  color: #7a7256;
+}
+
+/* Passphrase prompt on an encrypted view page. */
+.unlock {
+  padding: 22px 18px 24px;
+}
+.unlock p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #4a4633;
+  line-height: 1.5;
+}
+.unlock .input {
+  color: var(--ink-text);
+  background: #fbfaf4;
+  border-color: var(--paper-line);
+}
+
 /* The signature: a perforated tear-off slip. */
 .ticket {
   background: var(--paper);
@@ -328,7 +401,7 @@ textarea:focus-visible {
   border-radius: 10px;
 }
 .btn-ticket:hover {
-  background: #1d2740;
+  background: #1f1f1f;
 }
 .btn-ghost {
   background: transparent;
@@ -488,7 +561,7 @@ pre.code {
   border: 1px solid var(--line);
 }
 .slipitem .btn-ghost:hover {
-  background: #1d2740;
+  background: #1f1f1f;
 }
 .slipitem .btn-danger {
   color: var(--danger);
