@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
+import { useState } from "react";
 import Layout from "../components/Layout";
 import { copyText, createSlip, type CreateResponse } from "../lib/api";
 import { encrypt } from "../lib/crypto";
@@ -36,7 +36,9 @@ export default function Home() {
       // stores ciphertext. The language hint is dropped for encrypted slips —
       // the server can't (and shouldn't) infer anything from the content.
       const encrypted = passphrase.length > 0;
-      const payloadContent = encrypted ? await encrypt(content, passphrase) : content;
+      const payloadContent = encrypted
+        ? await encrypt(content, passphrase)
+        : content;
       const data = await createSlip({
         content: payloadContent,
         ttl,
@@ -150,7 +152,7 @@ export default function Home() {
       </p>
 
       <button className="btn btn-primary" onClick={onCreate} disabled={busy}>
-        {busy ? "Creating…" : "Create link"}
+        {busy ? "Creating…" : "Create slip"}
       </button>
       <p className="err" role="alert" aria-live="polite">
         {error}
