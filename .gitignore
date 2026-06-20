@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Wrangler / Cloudflare Workers
+.wrangler/
+.dev.vars
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
