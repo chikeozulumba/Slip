@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "slip",
+  "main": "./src/worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+
+  // The Vite build output (the React SPA). `single-page-application` makes any
+  // unmatched path fall back to index.html so client-side routes like /swift-otter work.
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+
+  // Created in step 3 of the README: `npx wrangler kv namespace create SLIP_KV`
+  "kv_namespaces": [
+    {
+      "binding": "SLIP_KV",
+      "id": "7917afd25101447b87efe67cecc80f46"
+    }
+  ],
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  }
+}
