@@ -1,5 +1,9 @@
 # Slip
 
+> Personal cross-device clipboard — paste on your phone, open a short link on your
+> laptop. Friendly URLs, optional E2E encryption, expiry, syntax highlighting.
+> React + Hono on Cloudflare Workers.
+
 A personal cross-device clipboard. Paste a snippet on your phone, get a short
 friendly link (like `slip.you.workers.dev/swift-otter`), and open it on your
 laptop. Built for the "copy an error log on my Android phone → read it on my PC"
@@ -19,6 +23,8 @@ workflow, without bouncing it through a chat app.
   Sign in and your slips are tied to you and listed on a **My Slips** page.
   Owned slips can only be deleted by their owner.
 - **React + Vite frontend, Hono on Cloudflare Workers** — one origin, one deploy.
+
+**Topics:** `cloudflare-workers` · `hono` · `react` · `vite` · `clipboard` · `pastebin` · `kv` · `encryption` · `self-hosted` · `typescript`
 
 ## Architecture
 
